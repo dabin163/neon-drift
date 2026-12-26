@@ -146,14 +146,14 @@ function resetGame() {
 function nextWave() {
   wave++;
   spawnQueue = [];
-  const n = 7 + wave * 4;
+  const n = 7 + wave * 5;
   for (let i = 0; i < n; i++) {
     const roll = Math.random();
     let type = 'chaser';
-    if (wave >= 2 && roll < 0.22) type = 'dart';
-    else if (wave >= 3 && roll < 0.36) type = 'weaver';
-    else if (wave >= 4 && roll < 0.46) type = 'tank';
-    else if (wave >= 3 && roll < 0.56) type = 'shooter';
+    if (wave >= 2 && roll < 0.26) type = 'dart';
+    else if (wave >= 3 && roll < 0.42) type = 'weaver';
+    else if (wave >= 4 && roll < 0.54) type = 'tank';
+    else if (wave >= 3 && roll < 0.66) type = 'shooter';
     spawnQueue.push(type);
   }
   if (wave % 5 === 0) { spawnQueue.push('boss'); banner = '⚠ BOSS INCOMING ⚠'; AudioSys.boss(); }
@@ -163,12 +163,12 @@ function nextWave() {
 }
 
 const ENEMY = {
-  chaser:  { r: 15, hp: 3,  speed: 118, score: 100, color: '#ff2fb3', dmg: 12 },
-  dart:    { r: 11, hp: 2,  speed: 215, score: 150, color: '#ffb300', dmg: 10 },
-  weaver:  { r: 14, hp: 4,  speed: 140, score: 200, color: '#7b5cff', dmg: 12 },
-  shooter: { r: 15, hp: 5,  speed: 92,  score: 250, color: '#ff5533', dmg: 12 },
-  tank:    { r: 27, hp: 22, speed: 56,  score: 500, color: '#ff2255', dmg: 22 },
-  boss:    { r: 52, hp: 260, speed: 62, score: 5000, color: '#ff0044', dmg: 30 }
+  chaser:  { r: 15, hp: 3,  speed: 124, score: 100, color: '#ff2fb3', dmg: 13 },
+  dart:    { r: 11, hp: 2,  speed: 225, score: 150, color: '#ffb300', dmg: 10 },
+  weaver:  { r: 14, hp: 4,  speed: 148, score: 200, color: '#7b5cff', dmg: 13 },
+  shooter: { r: 15, hp: 5,  speed: 97,  score: 250, color: '#ff5533', dmg: 13 },
+  tank:    { r: 27, hp: 24, speed: 60,  score: 500, color: '#ff2255', dmg: 24 },
+  boss:    { r: 52, hp: 300, speed: 66, score: 5000, color: '#ff0044', dmg: 32 }
 };
 
 function spawnEnemy(type) {
@@ -179,13 +179,13 @@ function spawnEnemy(type) {
   else if (side === 1) { x = W + 50; y = rand(0, H); }
   else if (side === 2) { x = rand(0, W); y = H + 50; }
   else { x = -50; y = rand(0, H); }
-  const hpScale = 1 + (wave - 1) * 0.16;
+  const hpScale = 1 + Math.max(0, wave - 2) * 0.24;
   enemies.push({
     type, x, y, vx: 0, vy: 0, r: base.r,
     hp: Math.round(base.hp * hpScale), maxHp: Math.round(base.hp * hpScale),
-    speed: base.speed * rand(0.88, 1.12) * (1 + wave * 0.012),
+    speed: base.speed * rand(0.88, 1.12) * (1 + Math.max(0, wave - 2) * 0.025),
     score: base.score, color: base.color, dmg: base.dmg,
-    t: rand(0, TAU), shootCd: rand(1.2, 2.4), flash: 0, spawnIn: 0.35, phase: 0
+    t: rand(0, TAU), shootCd: rand(1.0, 2.0), flash: 0, spawnIn: 0.35, phase: 0
   });
   burst(x, y, base.color, 10, 160, 0.35, 2.5);
 }
@@ -280,11 +280,11 @@ function update(dt) {
   /* --- spawning --- */
   if (spawnQueue.length) {
     spawnTimer -= dt;
-    if (spawnTimer <= 0) { spawnEnemy(spawnQueue.shift()); spawnTimer = Math.max(0.18, 0.62 - wave * 0.045); }
+    if (spawnTimer <= 0) { spawnEnemy(spawnQueue.shift()); spawnTimer = Math.max(0.14, 0.60 - wave * 0.05); }
   } else if (!enemies.length) {
     score += 250 * wave;
     addText(W / 2, H / 2 - 70, 'WAVE CLEAR  +' + (250 * wave), '#38ffb0', 26);
-    player.hp = Math.min(player.maxHp, player.hp + 8);
+    player.hp = Math.min(player.maxHp, player.hp + 5);
     nextWave();
   }
 
@@ -335,17 +335,17 @@ function update(dt) {
       e.shootCd -= dt;
       if (e.shootCd <= 0) {
         if (e.type === 'boss') {
-          e.shootCd = e.hp < e.maxHp * 0.4 ? 1.15 : 1.7;
-          const n = e.hp < e.maxHp * 0.4 ? 18 : 12, off = rand(0, TAU);
+          e.shootCd = e.hp < e.maxHp * 0.4 ? 0.95 : 1.45;
+          const n = e.hp < e.maxHp * 0.4 ? 20 : 14, off = rand(0, TAU);
           for (let k = 0; k < n; k++) {
             const ba = off + k / n * TAU;
-            ebullets.push({ x: e.x, y: e.y, vx: Math.cos(ba) * 215, vy: Math.sin(ba) * 215, r: 6, dmg: 14, life: 4 });
+            ebullets.push({ x: e.x, y: e.y, vx: Math.cos(ba) * 235, vy: Math.sin(ba) * 235, r: 6, dmg: 14, life: 4 });
           }
-          if (Math.random() < 0.6) spawnEnemy('dart');
+          if (Math.random() < 0.75) spawnEnemy('dart');
           AudioSys.tone(180, 0.25, 'sawtooth', 0.14, 70);
         } else {
-          e.shootCd = rand(1.7, 2.5);
-          ebullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 300, vy: Math.sin(a) * 300, r: 5, dmg: 11, life: 3.5 });
+          e.shootCd = rand(1.4, 2.1);
+          ebullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 330, vy: Math.sin(a) * 330, r: 5, dmg: 12, life: 3.5 });
           AudioSys.tone(440, 0.12, 'sawtooth', 0.06, 180);
         }
       }
@@ -395,31 +395,31 @@ function killEnemy(idx) {
   shake = Math.min(16, shake + (big ? 13 : 3.5));
   if (big) { hitStop = Math.max(hitStop, 0.07); flash = Math.max(flash, 0.35); }
   AudioSys.boom(big);
-  const drops = e.type === 'boss' ? 10 : e.type === 'tank' ? 4 : (Math.random() < 0.55 ? 1 : 0);
+  const drops = e.type === 'boss' ? 10 : e.type === 'tank' ? 4 : (Math.random() < 0.48 ? 1 : 0);
   for (let i = 0; i < drops; i++)
     pickups.push({ x: e.x, y: e.y, vx: rand(-130, 130), vy: rand(-130, 130), t: rand(0, TAU), life: 9, kind: 'energy' });
-  if (e.type === 'boss' || Math.random() < 0.045)
+  if (e.type === 'boss' || Math.random() < 0.03)
     pickups.push({ x: e.x, y: e.y, vx: rand(-60, 60), vy: rand(-60, 60), t: 0, life: 10, kind: 'heart' });
 }
 
 function collectPickup(p) {
   if (p.kind === 'heart') {
-    player.hp = Math.min(player.maxHp, player.hp + 25);
-    addText(player.x, player.y - 26, '+25 HULL', '#38ffb0', 18);
+    player.hp = Math.min(player.maxHp, player.hp + 20);
+    addText(player.x, player.y - 26, '+20 HULL', '#38ffb0', 18);
     AudioSys.pickup(); return;
   }
   player.energy++;
   burst(player.x, player.y, '#38ffb0', 6, 150, 0.3, 2.5);
   if (player.energy >= player.energyNeed) {
     player.energy = 0;
-    player.energyNeed = Math.round(player.energyNeed * 1.45) + 2;
+    player.energyNeed = Math.round(player.energyNeed * 1.55) + 2;
     if (player.weapon < 8) {
       player.weapon++;
       banner = 'CANNON LV.' + player.weapon; bannerTimer = 1.4;
       addText(player.x, player.y - 34, 'WEAPON UP!', '#38ffb0', 22);
     } else {
-      player.hp = Math.min(player.maxHp, player.hp + 20);
-      addText(player.x, player.y - 34, 'OVERCHARGE +20 HULL', '#38ffb0', 18);
+      player.hp = Math.min(player.maxHp, player.hp + 15);
+      addText(player.x, player.y - 34, 'OVERCHARGE +15 HULL', '#38ffb0', 18);
     }
     flash = Math.max(flash, 0.22);
     AudioSys.levelup();
@@ -429,7 +429,7 @@ function collectPickup(p) {
 function hurtPlayer(dmg) {
   if (player.invuln > 0 || state !== 'playing') return;
   player.hp -= dmg;
-  player.invuln = 0.65;
+  player.invuln = 0.55;
   combo = 0; comboTimer = 0;
   shake = Math.min(18, shake + 9);
   flash = Math.max(flash, 0.4);
